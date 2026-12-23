@@ -1,0 +1,187 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <!-- Squircle shadow -->
+    <filter id="squircleShadow" x="-15%" y="-12%" width="130%" height="134%">
+      <feDropShadow dx="0" dy="22" stdDeviation="28" flood-color="#000000" flood-opacity="0.34"/>
+      <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#000000" flood-opacity="0.22"/>
+    </filter>
+
+    <!-- Mouse body contact + ambient shadow -->
+    <filter id="mouseShadow" x="-22%" y="-16%" width="144%" height="142%">
+      <feDropShadow dx="0" dy="28" stdDeviation="26" flood-color="#040508" flood-opacity="0.62"/>
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#040508" flood-opacity="0.48"/>
+    </filter>
+
+    <!-- Cobalt wheel subtle glow -->
+    <filter id="wheelGlow" x="-40%" y="-25%" width="180%" height="150%">
+      <feDropShadow dx="0" dy="4" stdDeviation="10" flood-color="#2246FF" flood-opacity="0.45"/>
+    </filter>
+
+    <!-- Anodized graphite chassis gradient -->
+    <linearGradient id="bgGrad" x1="16%" y1="6%" x2="86%" y2="96%">
+      <stop offset="0%" stop-color="#262A34"/>
+      <stop offset="48%" stop-color="#171920"/>
+      <stop offset="100%" stop-color="#0C0E13"/>
+    </linearGradient>
+
+    <!-- Subtle top studio sheen on chassis -->
+    <radialGradient id="topSheen" cx="34%" cy="18%" r="64%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.11"/>
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.02"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Chassis rim highlight -->
+    <linearGradient id="rimGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28"/>
+      <stop offset="35%" stop-color="#FFFFFF" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.35"/>
+    </linearGradient>
+
+    <!-- Brushed warm titanium mouse body gradient -->
+    <linearGradient id="mouseBodyGrad" x1="22%" y1="8%" x2="82%" y2="94%">
+      <stop offset="0%" stop-color="#FAF9F6"/>
+      <stop offset="42%" stop-color="#EAE8E2"/>
+      <stop offset="78%" stop-color="#D4D1C8"/>
+      <stop offset="100%" stop-color="#BEBBB0"/>
+    </linearGradient>
+
+    <!-- Sculpted left thumb-wing recessed shade -->
+    <linearGradient id="thumbWingGrad" x1="0%" y1="20%" x2="100%" y2="75%">
+      <stop offset="0%" stop-color="#C2BFB5"/>
+      <stop offset="55%" stop-color="#D8D5CC"/>
+      <stop offset="100%" stop-color="#E8E6DF" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Mouse top dome highlight -->
+    <radialGradient id="mouseDome" cx="56%" cy="32%" r="54%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.65"/>
+      <stop offset="60%" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Cobalt anodized scroll wheel -->
+    <linearGradient id="cobaltWheel" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#4A6BFF"/>
+      <stop offset="28%" stop-color="#2246FF"/>
+      <stop offset="74%" stop-color="#1734CC"/>
+      <stop offset="100%" stop-color="#0E218A"/>
+    </linearGradient>
+
+    <!-- Inner wheel well -->
+    <linearGradient id="wellGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#13151B"/>
+      <stop offset="100%" stop-color="#262933"/>
+    </linearGradient>
+
+    <!-- Clip for mouse body -->
+    <clipPath id="mouseClip">
+      <!-- Authentic asymmetric M720 Triathlon silhouette: flared ergonomic left thumb wing + sleek right contour -->
+      <path d="M 526 208
+               C 596 208, 654 242, 676 312
+               C 696 378, 706 474, 700 578
+               C 694 692, 646 798, 536 816
+               C 444 831, 366 784, 344 704
+               C 332 660, 336 616, 326 572
+               C 314 522, 294 494, 298 446
+               C 302 396, 334 364, 354 316
+               C 378 258, 434 208, 526 208 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- macOS Squircle Base (824x824 centered inside 1024x1024) -->
+  <g filter="url(#squircleShadow)">
+    <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bgGrad)"/>
+    <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#topSheen)"/>
+    <rect x="102" y="102" width="820" height="820" rx="184" fill="none" stroke="url(#rimGrad)" stroke-width="3"/>
+  </g>
+
+  <!-- Subtle radial machined hairline guide ring inside chassis -->
+  <circle cx="512" cy="512" r="346" fill="none" stroke="#FFFFFF" stroke-opacity="0.045" stroke-width="2"/>
+
+  <!-- Sculpted M720 Triathlon Hero Object -->
+  <g filter="url(#mouseShadow)">
+    <!-- Base ergonomic body -->
+    <path d="M 526 208
+             C 596 208, 654 242, 676 312
+             C 696 378, 706 474, 700 578
+             C 694 692, 646 798, 536 816
+             C 444 831, 366 784, 344 704
+             C 332 660, 336 616, 326 572
+             C 314 522, 294 494, 298 446
+             C 302 396, 334 364, 354 316
+             C 378 258, 434 208, 526 208 Z"
+          fill="url(#mouseBodyGrad)"/>
+
+    <!-- Clipped surface sculpting & seams -->
+    <g clip-path="url(#mouseClip)">
+      <!-- Left sculpted thumb contour recess -->
+      <path d="M 284 360 C 344 378, 384 434, 392 522 C 398 594, 378 654, 340 714 L 278 714 Z"
+            fill="url(#thumbWingGrad)"/>
+
+      <!-- Subtle metallic thumb ridge curve -->
+      <path d="M 358 324 C 386 382, 404 452, 404 544 C 404 624, 384 686, 354 736"
+            fill="none" stroke="#FFFFFF" stroke-opacity="0.52" stroke-width="2.5"/>
+      <path d="M 355 324 C 383 382, 401 452, 401 544 C 401 624, 381 686, 351 736"
+            fill="none" stroke="#9B978B" stroke-opacity="0.38" stroke-width="2"/>
+
+      <!-- Overhead dome studio highlight -->
+      <ellipse cx="556" cy="390" rx="220" ry="260" fill="url(#mouseDome)"/>
+
+      <!-- Precision click-plate split seam (horizontal sweep) -->
+      <path d="M 378 444 C 430 456, 480 462, 524 462 C 578 462, 636 452, 704 434"
+            fill="none" stroke="#A6A399" stroke-opacity="0.62" stroke-width="3"/>
+      <path d="M 378 447 C 430 459, 480 465, 524 465 C 578 465, 636 455, 704 437"
+            fill="none" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="2"/>
+
+      <!-- Center button split seam (vertical from nose to wheel well) -->
+      <line x1="524" y1="204" x2="524" y2="278" stroke="#A6A399" stroke-opacity="0.65" stroke-width="3"/>
+      <line x1="527" y1="204" x2="527" y2="278" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="2"/>
+    </g>
+
+    <!-- Crisp edge highlight around mouse silhouette -->
+    <path d="M 526 208
+             C 596 208, 654 242, 676 312
+             C 696 378, 706 474, 700 578
+             C 694 692, 646 798, 536 816
+             C 444 831, 366 784, 344 704
+             C 332 660, 336 616, 326 572
+             C 314 522, 294 494, 298 446
+             C 302 396, 334 364, 354 316
+             C 378 258, 434 208, 526 208 Z"
+          fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="3"/>
+
+    <!-- Recessed scroll-wheel channel -->
+    <rect x="494" y="274" width="60" height="162" rx="30" fill="url(#wellGrad)"/>
+    <rect x="495.5" y="275.5" width="57" height="159" rx="28.5" fill="none" stroke="#000000" stroke-opacity="0.35" stroke-width="3"/>
+
+    <!-- THE ONE DECISIVE CUT: Machined Cobalt Scroll Wheel -->
+    <g filter="url(#wheelGlow)">
+      <rect x="502" y="284" width="44" height="122" rx="22" fill="url(#cobaltWheel)"/>
+      <!-- Machined knurling ribs -->
+      <g stroke="#FFFFFF" stroke-opacity="0.36" stroke-width="3" stroke-linecap="round">
+        <line x1="511" y1="306" x2="537" y2="306"/>
+        <line x1="510" y1="322" x2="538" y2="322"/>
+        <line x1="510" y1="338" x2="538" y2="338"/>
+        <line x1="510" y1="354" x2="538" y2="354"/>
+        <line x1="510" y1="370" x2="538" y2="370"/>
+        <line x1="511" y1="386" x2="537" y2="386"/>
+      </g>
+      <!-- Specular top reflection on wheel -->
+      <rect x="508" y="289" width="12" height="32" rx="6" fill="#FFFFFF" fill-opacity="0.22"/>
+    </g>
+
+    <!-- Mode-shift micro button below wheel -->
+    <rect x="514" y="416" width="20" height="12" rx="6" fill="#3D4250"/>
+
+    <!-- Two machined side buttons on the left flank (Forward & Back) -->
+    <path d="M 326 392 C 334 388, 344 394, 348 408 L 358 456 C 360 468, 352 476, 342 474 C 332 472, 326 462, 323 446 L 319 412 C 318 402, 320 395, 326 392 Z"
+          fill="#262A34"/>
+    <path d="M 342 486 C 351 484, 360 492, 362 504 L 366 552 C 367 564, 358 572, 348 570 C 339 568, 333 558, 331 542 L 330 506 C 329 496, 334 488, 342 486 Z"
+          fill="#262A34"/>
+
+    <!-- Signature Cobalt indicator dot on thumb wing (echoing the scroll wheel) -->
+    <circle cx="348" cy="602" r="10" fill="#2246FF"/>
+    <circle cx="345" cy="599" r="3" fill="#FFFFFF" fill-opacity="0.65"/>
+  </g>
+</svg>

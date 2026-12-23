@@ -1,0 +1,1751 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>M720Lite</title>
+<style>
+  :root {
+    --bg: #F4F3EE;
+    --bg-well: #EAE8E0;
+    --bg-hover: #E6E4DC;
+    --ink: #14161B;
+    --ink-soft: #5C5F68;
+    --ink-muted: #8B8E96;
+    --line: #D8D5CC;
+    --line-strong: #B8B5AA;
+    --cobalt: #1E40FF;
+    --cobalt-deep: #1531CC;
+    --cobalt-tint: rgba(30, 64, 255, 0.08);
+    --ok: #177E4E;
+    --warn: #B82E2E;
+    --mono: "SF Mono", ui-monospace, Menlo, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  }
+
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; }
+  input, textarea { -webkit-user-select: text; user-select: text; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    width: 100vw;
+    height: 100vh;
+  }
+
+  /* Top Instrument Bar */
+  .topbar {
+    height: 52px;
+    padding: 0 24px 0 82px; /* room for macOS traffic lights */
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--line);
+    flex-shrink: 0;
+    -webkit-app-region: drag;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-mark {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    display: block;
+  }
+
+  .brand-name {
+    font-size: 15px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .brand-sep {
+    width: 1px;
+    height: 14px;
+    background: var(--line-strong);
+  }
+
+  .status-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ink-muted);
+    flex-shrink: 0;
+  }
+  .status-dot.online { background: var(--ok); }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    -webkit-app-region: no-drag;
+  }
+
+  .sync-hint {
+    font-size: 12px;
+    color: var(--cobalt);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .sync-hint.show { opacity: 1; }
+
+  .btn-flat {
+    appearance: none;
+    background: transparent;
+    border: 1px solid var(--line-strong);
+    border-radius: 3px;
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 11px;
+    cursor: pointer;
+    transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  }
+  .btn-flat:hover {
+    background: var(--bg-hover);
+    border-color: var(--ink);
+  }
+  .btn-flat.active {
+    background: var(--cobalt);
+    border-color: var(--cobalt);
+    color: #FFFFFF;
+  }
+
+  /* Permission alert strip (only visible when missing) */
+  .perm-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 24px;
+    background: #EFE4E4;
+    border-bottom: 1px solid #D9BDBD;
+    font-size: 12.5px;
+    color: #7A1E1E;
+    flex-shrink: 0;
+  }
+  .perm-bar.show { display: flex; }
+  .perm-bar-actions { display: flex; gap: 8px; }
+
+  /* Main Split Workbench */
+  .main {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+  }
+
+  /* Left: Sculpted M720 Interactive Diagram */
+  .workbench {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-right: 1px solid var(--line);
+    padding: 18px 22px 16px;
+    min-height: 0;
+  }
+
+  .diagram-wrap {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .diagram-svg {
+    width: 100%;
+    height: 100%;
+    max-width: 520px;
+    max-height: 490px;
+    overflow: visible;
+  }
+
+  /* Interactive hotspot styling inside SVG */
+  .hotspot {
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+  }
+  .hotspot .btn-shape {
+    transition: fill 0.15s ease, stroke 0.15s ease, filter 0.15s ease;
+  }
+  .hotspot:hover .btn-shape {
+    fill: #3A58FF;
+  }
+  .hotspot.selected .btn-shape {
+    fill: var(--cobalt);
+  }
+  .hotspot.unmapped .btn-shape {
+    fill: #9A988E;
+  }
+  .hotspot.unmapped.selected .btn-shape {
+    fill: var(--cobalt);
+  }
+
+  .callout {
+    cursor: pointer;
+  }
+  .callout .leader {
+    stroke: #B2AFA5;
+    stroke-width: 1.1;
+    fill: none;
+    transition: stroke 0.15s ease, stroke-width 0.15s ease;
+  }
+  .callout .anchor {
+    fill: #9C998F;
+    transition: fill 0.15s ease, r 0.15s ease;
+  }
+  .callout .c-title {
+    fill: var(--ink);
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: var(--sans);
+    transition: fill 0.15s ease;
+  }
+  .callout .c-sub {
+    fill: var(--ink-soft);
+    font-size: 11.5px;
+    font-weight: 400;
+    font-family: var(--sans);
+    transition: fill 0.15s ease;
+  }
+  .callout:hover .leader,
+  .callout.selected .leader {
+    stroke: var(--cobalt);
+    stroke-width: 1.6;
+  }
+  .callout:hover .anchor,
+  .callout.selected .anchor {
+    fill: var(--cobalt);
+  }
+  .callout.selected .c-title {
+    fill: var(--cobalt);
+  }
+  .callout.selected .c-sub {
+    fill: var(--ink);
+    font-weight: 500;
+  }
+
+  @keyframes pulseRing {
+    0% { r: 6; opacity: 0.95; stroke-width: 3; }
+    100% { r: 24; opacity: 0; stroke-width: 1; }
+  }
+  .pulse-circle {
+    fill: none;
+    stroke: var(--cobalt);
+    pointer-events: none;
+    opacity: 0;
+  }
+  .pulse-circle.animate {
+    animation: pulseRing 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .workbench-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+
+  /* Custom architectural checkbox (square, no capsule) */
+  .check-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 12.5px;
+    color: var(--ink);
+  }
+  .check-row input[type="checkbox"] {
+    appearance: none;
+    width: 15px;
+    height: 15px;
+    border: 1.25px solid var(--ink-soft);
+    border-radius: 2px;
+    background: transparent;
+    cursor: pointer;
+    position: relative;
+    margin: 0;
+    flex-shrink: 0;
+    transition: background 0.12s ease, border-color 0.12s ease;
+  }
+  .check-row input[type="checkbox"]:checked {
+    background: var(--cobalt);
+    border-color: var(--cobalt);
+  }
+  .check-row input[type="checkbox"]:checked::after {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 1.5px;
+    width: 4.5px;
+    height: 8px;
+    border: solid #FFFFFF;
+    border-width: 0 1.8px 1.8px 0;
+    transform: rotate(42deg);
+  }
+
+  /* Right: Precision Inspector */
+  .inspector {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .inspector-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 18px 24px 14px;
+  }
+
+  .btn-header {
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .btn-title-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .btn-title {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 680;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .btn-current {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+  .btn-current strong {
+    color: var(--cobalt);
+    font-weight: 600;
+  }
+
+  .section-label {
+    margin: 14px 0 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+
+  /* Flush Hairline Segmented Grid (sharp architectural corners, zero pills) */
+  .type-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border: 1px solid var(--line-strong);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .type-btn {
+    appearance: none;
+    background: transparent;
+    border: none;
+    border-right: 1px solid var(--line);
+    padding: 8px 4px;
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: background 0.12s ease, color 0.12s ease;
+  }
+  .type-btn:last-child { border-right: none; }
+  .type-btn:hover { background: var(--bg-hover); color: var(--ink); }
+  .type-btn.active {
+    background: var(--ink);
+    color: var(--bg);
+    font-weight: 600;
+  }
+
+  .editor-pane {
+    margin-top: 16px;
+  }
+
+  /* App Picker */
+  .app-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    background: var(--bg-well);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+  }
+  .app-info {
+    min-width: 0;
+  }
+  .app-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .app-path {
+    margin-top: 2px;
+    font-size: 11.5px;
+    font-family: var(--mono);
+    color: var(--ink-soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .btn-primary {
+    appearance: none;
+    background: var(--cobalt);
+    border: 1px solid var(--cobalt);
+    border-radius: 3px;
+    color: #FFFFFF;
+    font-family: var(--sans);
+    font-size: 12.5px;
+    font-weight: 550;
+    padding: 7px 14px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background 0.12s ease;
+  }
+  .btn-primary:hover { background: var(--cobalt-deep); }
+
+  /* Shortcut Recorder */
+  .recorder {
+    width: 100%;
+    padding: 12px 14px;
+    background: var(--bg-well);
+    border: 1.5px solid var(--line-strong);
+    border-radius: 3px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .recorder:hover {
+    border-color: var(--ink);
+  }
+  .recorder.recording {
+    background: var(--cobalt-tint);
+    border-color: var(--cobalt);
+  }
+  .recorder-key {
+    font-size: 17px;
+    font-weight: 650;
+    font-family: var(--mono);
+    color: var(--ink);
+    letter-spacing: 0.02em;
+  }
+  .recorder.recording .recorder-key {
+    color: var(--cobalt);
+  }
+  .recorder-sub {
+    margin-top: 4px;
+    font-size: 11.5px;
+    color: var(--ink-soft);
+  }
+
+  /* Hairline Preset Matrix */
+  .preset-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+    margin-top: 12px;
+  }
+  .preset-btn {
+    appearance: none;
+    background: transparent;
+    border: none;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: 7px 10px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--sans);
+    font-size: 12.5px;
+    color: var(--ink);
+    transition: background 0.1s ease;
+  }
+  .preset-btn:hover { background: var(--bg-hover); }
+  .preset-btn.active {
+    background: var(--cobalt-tint);
+    color: var(--cobalt);
+    font-weight: 600;
+  }
+  .preset-kbd {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-soft);
+  }
+  .preset-btn.active .preset-kbd { color: var(--cobalt); }
+
+  /* System Action Rows */
+  .sys-list {
+    border-top: 1px solid var(--line);
+  }
+  .sys-row {
+    width: 100%;
+    appearance: none;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--line);
+    padding: 11px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--ink);
+    text-align: left;
+    transition: background 0.1s ease;
+  }
+  .sys-row:hover { background: var(--bg-hover); }
+  .sys-row.active {
+    color: var(--cobalt);
+    font-weight: 600;
+  }
+  .sys-mark {
+    width: 8px;
+    height: 8px;
+    border: 1.5px solid var(--line-strong);
+    border-radius: 50%;
+  }
+  .sys-row.active .sys-mark {
+    background: var(--cobalt);
+    border-color: var(--cobalt);
+  }
+
+  /* Shell Input */
+  .text-input {
+    width: 100%;
+    padding: 9px 11px;
+    background: var(--bg-well);
+    border: 1px solid var(--line-strong);
+    border-radius: 3px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink);
+    outline: none;
+  }
+  .text-input:focus { border-color: var(--cobalt); background: #FFFFFF; }
+  .field-row { margin-bottom: 10px; }
+  .field-label { display: block; margin-bottom: 5px; font-size: 12px; color: var(--ink-soft); }
+
+  .muted-note {
+    padding: 12px 14px;
+    background: var(--bg-well);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    line-height: 1.55;
+  }
+
+  /* Bottom Hardware Tuning Panel */
+  .hardware-panel {
+    border-top: 1px solid var(--line);
+    padding: 15px 24px 16px;
+    background: #EFECE5;
+    flex-shrink: 0;
+  }
+
+  .speed-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .speed-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .speed-val {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--cobalt);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Precision machined hairline slider (rectangular notch thumb, zero capsule bar) */
+  .slider-wrap {
+    position: relative;
+    padding: 4px 0 6px;
+  }
+  .tick-track {
+    position: absolute;
+    left: 3px;
+    right: 3px;
+    top: 13px;
+    height: 1px;
+    background: var(--line-strong);
+    pointer-events: none;
+  }
+  .tick-marks {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 3px;
+    margin-top: 3px;
+    pointer-events: none;
+  }
+  .tick-marks span {
+    width: 1px;
+    height: 5px;
+    background: var(--line-strong);
+  }
+  .tick-marks span.major {
+    height: 8px;
+    background: var(--ink-muted);
+  }
+
+  input[type="range"].precision-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 18px;
+    background: transparent;
+    margin: 0;
+    position: relative;
+    z-index: 2;
+    cursor: pointer;
+  }
+  input[type="range"].precision-slider::-webkit-slider-runnable-track {
+    height: 2px;
+    background: transparent;
+  }
+  input[type="range"].precision-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 8px;
+    height: 18px;
+    border-radius: 2px;
+    background: var(--cobalt);
+    border: 1px solid #0E2399;
+    margin-top: -8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+  }
+
+  .hw-toggles {
+    margin-top: 12px;
+    padding-top: 11px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .hw-left {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+  .text-link {
+    appearance: none;
+    background: none;
+    border: none;
+    padding: 0;
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-soft);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .text-link:hover { color: var(--cobalt); }
+
+  /* First-run Onboarding Studio Overlay */
+  .onboard-overlay {
+    position: fixed;
+    inset: 52px 0 0 0;
+    background: var(--bg);
+    z-index: 40;
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 26px 38px 22px;
+  }
+  .onboard-overlay.show { display: flex; }
+
+  .onboard-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .onboard-title {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 680;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .onboard-sub {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+
+  .onboard-steps {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    border-left: 1px solid var(--line);
+    border-top: 1px solid var(--line);
+    margin: 18px 0;
+  }
+  .ob-step {
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: 18px 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .ob-step-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .ob-step-title {
+    font-size: 14.5px;
+    font-weight: 650;
+    color: var(--ink);
+  }
+  .ob-state {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+  .ob-state.done { color: var(--ok); }
+  .ob-state.active { color: var(--cobalt); }
+
+  .ob-desc {
+    margin: 6px 0 0;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    line-height: 1.55;
+  }
+  .ob-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .ob-test-box {
+    padding: 9px 12px;
+    background: var(--bg-well);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+  }
+  .ob-test-box.hit {
+    border-color: var(--cobalt);
+    background: var(--cobalt-tint);
+    color: var(--cobalt);
+    font-weight: 600;
+  }
+
+  .onboard-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .onboard-note {
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="2" y="2" width="60" height="60" rx="14" fill="#181B22"/>
+        <path d="M 33 12 C 39 12, 44 15, 46 21 C 48 27, 48 36, 47 44 C 46 50, 41 53, 33 53 C 26 53, 21 49, 19 42 C 18 38, 17 34, 17 30 C 17 26, 20 23, 22 19 C 24 15, 28 12, 33 12 Z" fill="#F2F0EA"/>
+        <rect x="30" y="18" width="6" height="14" rx="3" fill="#2246FF"/>
+        <circle cx="21" cy="39" r="2.2" fill="#2246FF"/>
+      </svg>
+      <span class="brand-name">M720Lite</span>
+      <span class="brand-sep"></span>
+      <span class="status-line">
+        <span id="statusDot" class="status-dot"></span>
+        <span id="statusText">正在连接 M720…</span>
+      </span>
+    </div>
+    <div class="top-actions">
+      <span id="syncHint" class="sync-hint">已同步到鼠标</span>
+      <button id="btnReapply" class="btn-flat" type="button">重新接管</button>
+      <button id="btnReset" class="btn-flat" type="button">恢复默认</button>
+    </div>
+  </header>
+
+  <!-- Permission Alert (hidden when both permissions granted) -->
+  <div id="permBar" class="perm-bar">
+    <span id="permText">需要系统授权才能接管按键与发送快捷键</span>
+    <div class="perm-bar-actions">
+      <button id="btnOpenHID" class="btn-flat" type="button">打开输入监控</button>
+      <button id="btnOpenAX" class="btn-flat" type="button">打开设备控制与数据访问</button>
+      <button id="btnRelaunch" class="btn-flat" type="button">授权后重启</button>
+    </div>
+  </div>
+
+  <!-- Split Workbench -->
+  <!-- First-run Onboarding Overlay -->
+  <section id="onboardOverlay" class="onboard-overlay" aria-label="新手引导">
+    <div class="onboard-head">
+      <div>
+        <h2 class="onboard-title">第一次用 M720Lite，四步接管你的鼠标</h2>
+        <p class="onboard-sub">替代 1.5 GB 的 Logi Options+，几步授权就能接管全部自定义按键与指针手感。</p>
+      </div>
+      <button id="btnSkipOnboard" class="text-link" type="button">直接进入配置面板</button>
+    </div>
+
+    <div class="onboard-steps">
+      <div class="ob-step">
+        <div>
+          <div class="ob-step-top">
+            <span class="ob-step-title">1. 用蓝牙连上 M720 Triathlon</span>
+            <span id="obConnState" class="ob-state">等待连接</span>
+          </div>
+          <p class="ob-desc">确认鼠标已通过蓝牙直连当前 Mac，点一下左键唤醒通道，右上角状态会自动变绿并显示电量。</p>
+        </div>
+        <div class="ob-actions">
+          <button id="obBtnRetry" class="btn-flat" type="button">重新检测连接</button>
+        </div>
+      </div>
+
+      <div class="ob-step">
+        <div>
+          <div class="ob-step-top">
+            <span class="ob-step-title">2. 打开两项 macOS 隐私权限</span>
+            <span id="obPermState" class="ob-state">待开启</span>
+          </div>
+          <p class="ob-desc">将 /Applications/M720Lite.app 分别拖入「输入监控」与「设备控制和数据访问」（旧版系统称「辅助功能」）并打开开关；如已有旧条目先选中点左下角 - 删除再拖入，然后重启程序。</p>
+        </div>
+        <div class="ob-actions">
+          <button id="obBtnHID" class="btn-flat" type="button">打开输入监控</button>
+          <button id="obBtnAX" class="btn-flat" type="button">打开设备控制与数据访问</button>
+        </div>
+      </div>
+
+      <div class="ob-step">
+        <div>
+          <div class="ob-step-top">
+            <span class="ob-step-title">3. 停用 Logi Options+ 并开启自启</span>
+            <span id="obLoginState" class="ob-state">未开启</span>
+          </div>
+          <p class="ob-desc">如果电脑里还跑着 Logi Options+，请先退出或卸载避免按键双触发。建议勾选下方开机自启，重启电脑后自动常驻菜单栏。</p>
+        </div>
+        <div class="ob-actions">
+          <label class="check-row">
+            <input id="obChkLogin" type="checkbox" />
+            <span>开机自动启动 M720Lite</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="ob-step">
+        <div>
+          <div class="ob-step-top">
+            <span class="ob-step-title">4. 按一下 M720 侧键实测</span>
+            <span id="obTestState" class="ob-state">待测试</span>
+          </div>
+          <p class="ob-desc">直接按一下手边 M720 的侧键、中键或左右拨动滚轮，下方出现实时按键回显即说明整条硬件链路已经跑通。</p>
+        </div>
+        <div id="obTestBox" class="ob-test-box">等待你按下 M720 任意自定义按键…</div>
+      </div>
+    </div>
+
+    <div class="onboard-foot">
+      <span class="onboard-note">配置保存在 ~/.config/m720-lite/config.json，关掉窗口后程序会安静留在顶部菜单栏运行。</span>
+      <button id="btnFinishOnboard" class="btn-primary" type="button">开始自定义按键</button>
+    </div>
+  </section>
+
+  <main class="main">
+    <!-- Left: Interactive M720 Triathlon Schematic -->
+    <section class="workbench">
+      <div class="diagram-wrap">
+        <svg class="diagram-svg" viewBox="0 0 540 500" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <filter id="bodyDrop" x="-18%" y="-12%" width="136%" height="132%">
+              <feDropShadow dx="0" dy="16" stdDeviation="14" flood-color="#14161B" flood-opacity="0.16"/>
+              <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#14161B" flood-opacity="0.10"/>
+            </filter>
+            <linearGradient id="shellGrad" x1="20%" y1="6%" x2="84%" y2="95%">
+              <stop offset="0%" stop-color="#FDFCFA"/>
+              <stop offset="48%" stop-color="#EFEDE7"/>
+              <stop offset="100%" stop-color="#DDDAD0"/>
+            </linearGradient>
+            <linearGradient id="wingShade" x1="0%" y1="20%" x2="100%" y2="75%">
+              <stop offset="0%" stop-color="#CECBC0"/>
+              <stop offset="65%" stop-color="#E4E1D8"/>
+              <stop offset="100%" stop-color="#EFEDE7" stop-opacity="0"/>
+            </linearGradient>
+            <clipPath id="shellClip">
+              <path d="M 278 72
+                       C 322 72, 358 94, 372 138
+                       C 385 180, 391 240, 387 306
+                       C 383 378, 353 444, 284 456
+                       C 226 465, 177 436, 163 385
+                       C 156 357, 158 330, 152 302
+                       C 144 270, 132 253, 134 222
+                       C 137 191, 157 171, 170 140
+                       C 185 104, 220 72, 278 72 Z"/>
+            </clipPath>
+          </defs>
+
+          <!-- Subtle drafting crosshairs behind mouse -->
+          <line x1="276" y1="36" x2="276" y2="472" stroke="#D8D5CC" stroke-width="1" stroke-dasharray="3 4"/>
+          <line x1="112" y1="258" x2="424" y2="258" stroke="#D8D5CC" stroke-width="1" stroke-dasharray="3 4"/>
+
+          <!-- Sculpted M720 Body -->
+          <g filter="url(#bodyDrop)">
+            <path d="M 278 72
+                     C 322 72, 358 94, 372 138
+                     C 385 180, 391 240, 387 306
+                     C 383 378, 353 444, 284 456
+                     C 226 465, 177 436, 163 385
+                     C 156 357, 158 330, 152 302
+                     C 144 270, 132 253, 134 222
+                     C 137 191, 157 171, 170 140
+                     C 185 104, 220 72, 278 72 Z"
+                  fill="url(#shellGrad)" stroke="#C6C3B8" stroke-width="1.4"/>
+
+            <g clip-path="url(#shellClip)">
+              <!-- Left ergonomic thumb recess -->
+              <path d="M 124 166 C 162 178, 188 214, 193 270 C 197 316, 184 354, 160 392 L 120 392 Z"
+                    fill="url(#wingShade)"/>
+              <!-- Sculpted thumb ridge line -->
+              <path d="M 172 145 C 190 182, 201 226, 201 284 C 201 334, 189 374, 170 406"
+                    fill="none" stroke="#B6B3A8" stroke-width="1.2"/>
+              <!-- Main button horizontal split seam -->
+              <path d="M 185 221 C 218 228, 249 232, 276 232 C 310 232, 347 226, 390 214"
+                    fill="none" stroke="#BCB9AE" stroke-width="1.3"/>
+              <!-- Nose vertical center seam -->
+              <line x1="276" y1="70" x2="276" y2="115" stroke="#BCB9AE" stroke-width="1.3"/>
+            </g>
+
+            <!-- Recessed wheel well -->
+            <rect x="257" y="114" width="38" height="104" rx="19" fill="#20232C"/>
+            <!-- Mode-shift non-programmable physical latch -->
+            <rect x="270" y="203" width="12" height="8" rx="4" fill="#464B58"/>
+          </g>
+
+          <!-- HOTSPOT 1: CID 82 — Middle Button (Scroll Wheel Press) -->
+          <g id="hs-82" class="hotspot" data-cid="82">
+            <rect class="btn-shape" x="263" y="122" width="26" height="72" rx="13" fill="#2C303D"/>
+            <g stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1.5" stroke-linecap="round" pointer-events="none">
+              <line x1="269" y1="136" x2="283" y2="136"/>
+              <line x1="268" y1="147" x2="284" y2="147"/>
+              <line x1="268" y1="158" x2="284" y2="158"/>
+              <line x1="268" y1="169" x2="284" y2="169"/>
+              <line x1="269" y1="180" x2="283" y2="180"/>
+            </g>
+            <circle id="pulse-82" class="pulse-circle" cx="276" cy="158" r="8"/>
+          </g>
+
+          <!-- HOTSPOT 2: CID 91 — Scroll Tilt Left -->
+          <g id="hs-91" class="hotspot" data-cid="91">
+            <rect x="234" y="138" width="22" height="40" fill="transparent"/>
+            <path class="btn-shape" d="M 251 146 L 239 158 L 251 170 L 251 163 L 246 158 L 251 153 Z" fill="#525664"/>
+            <circle id="pulse-91" class="pulse-circle" cx="245" cy="158" r="8"/>
+          </g>
+
+          <!-- HOTSPOT 3: CID 93 — Scroll Tilt Right -->
+          <g id="hs-93" class="hotspot" data-cid="93">
+            <rect x="296" y="138" width="22" height="40" fill="transparent"/>
+            <path class="btn-shape" d="M 301 146 L 313 158 L 301 170 L 301 163 L 306 158 L 301 153 Z" fill="#525664"/>
+            <circle id="pulse-93" class="pulse-circle" cx="307" cy="158" r="8"/>
+          </g>
+
+          <!-- HOTSPOT 4: CID 86 — Forward Side Button (upper) -->
+          <g id="hs-86" class="hotspot" data-cid="86">
+            <path class="btn-shape" d="M 152 188 C 158 185, 165 190, 168 200 L 174 232 C 175 240, 169 245, 162 244 C 155 243, 151 236, 149 224 L 146 202 C 145 195, 148 190, 152 188 Z" fill="#2C303D"/>
+            <circle id="pulse-86" class="pulse-circle" cx="160" cy="216" r="8"/>
+          </g>
+
+          <!-- HOTSPOT 5: CID 83 — Back Side Button (lower) -->
+          <g id="hs-83" class="hotspot" data-cid="83">
+            <path class="btn-shape" d="M 162 252 C 169 250, 175 256, 177 265 L 179 297 C 180 305, 173 310, 166 309 C 159 308, 155 301, 154 290 L 153 266 C 153 259, 156 253, 162 252 Z" fill="#2C303D"/>
+            <circle id="pulse-83" class="pulse-circle" cx="166" cy="280" r="8"/>
+          </g>
+
+          <!-- HOTSPOT 6: CID 208 — Thumb Gesture Button (bottom thumb wing) -->
+          <g id="hs-208" class="hotspot" data-cid="208">
+            <path class="btn-shape" d="M 156 320 C 166 318, 176 324, 178 338 C 180 352, 174 366, 164 366 C 155 366, 149 354, 148 340 C 147 328, 150 321, 156 320 Z" fill="#2C303D"/>
+            <!-- Subtle tactile ridge mark inside thumb button -->
+            <line x1="163" y1="334" x2="164" y2="352" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1.6" stroke-linecap="round" pointer-events="none"/>
+            <circle id="pulse-208" class="pulse-circle" cx="163" cy="343" r="8"/>
+          </g>
+
+          <!-- CALLOUTS WITH ORTHOGONAL DRAFTING LEADERS -->
+          <!-- CID 82: Middle Button (Top Right) -->
+          <g id="co-82" class="callout" data-cid="82">
+            <polyline class="leader" points="282,126 304,54 396,54"/>
+            <circle class="anchor" cx="282" cy="126" r="3"/>
+            <text class="c-title" x="404" y="51">中键按下</text>
+            <text id="sub-82" class="c-sub" x="404" y="68">表情菜单</text>
+          </g>
+
+          <!-- CID 93: Scroll Tilt Right (Right) -->
+          <g id="co-93" class="callout" data-cid="93">
+            <polyline class="leader" points="315,158 396,158"/>
+            <circle class="anchor" cx="315" cy="158" r="3"/>
+            <text class="c-title" x="404" y="155">滚轮右倾</text>
+            <text id="sub-93" class="c-sub" x="404" y="172">Tab</text>
+          </g>
+
+          <!-- CID 91: Scroll Tilt Left (Top Left) -->
+          <g id="co-91" class="callout" data-cid="91">
+            <polyline class="leader" points="237,158 192,102 124,102"/>
+            <circle class="anchor" cx="237" cy="158" r="3"/>
+            <text class="c-title" x="116" y="99" text-anchor="end">滚轮左倾</text>
+            <text id="sub-91" class="c-sub" x="116" y="116" text-anchor="end">回车 (Return)</text>
+          </g>
+
+          <!-- CID 86: Side Forward (Mid-Upper Left) -->
+          <g id="co-86" class="callout" data-cid="86">
+            <polyline class="leader" points="148,216 124,216"/>
+            <circle class="anchor" cx="148" cy="216" r="3"/>
+            <text class="c-title" x="116" y="213" text-anchor="end">侧键前进</text>
+            <text id="sub-86" class="c-sub" x="116" y="230" text-anchor="end">区域截图到剪贴板</text>
+          </g>
+
+          <!-- CID 83: Side Back (Mid-Lower Left) -->
+          <g id="co-83" class="callout" data-cid="83">
+            <polyline class="leader" points="154,282 124,282"/>
+            <circle class="anchor" cx="154" cy="282" r="3"/>
+            <text class="c-title" x="116" y="279" text-anchor="end">侧键后退</text>
+            <text id="sub-83" class="c-sub" x="116" y="296" text-anchor="end">右 ⌘（豆包语音）</text>
+          </g>
+
+          <!-- CID 208: Thumb Gesture (Lower Left) -->
+          <g id="co-208" class="callout" data-cid="208">
+            <polyline class="leader" points="152,346 124,368"/>
+            <circle class="anchor" cx="152" cy="346" r="3"/>
+            <text class="c-title" x="116" y="365" text-anchor="end">拇指手势键</text>
+            <text id="sub-208" class="c-sub" x="116" y="382" text-anchor="end">锁屏</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="workbench-footer">
+        <label class="check-row" title="开启后按下实体鼠标按键只会在界面里选中它，不会误触发锁屏或截图">
+          <input id="chkInspect" type="checkbox" />
+          <span>按键定位模式（按实体键只选中，不触发动作）</span>
+        </label>
+        <button id="btnGuide" class="text-link" type="button">新手引导</button>
+      </div>
+    </section>
+
+    <!-- Right: Selected Button Inspector + Hardware Controls -->
+    <section class="inspector">
+      <div class="inspector-body">
+        <div class="btn-header">
+          <div class="btn-title-row">
+            <h1 id="selTitle" class="btn-title">侧键后退</h1>
+          </div>
+          <p id="selCurrent" class="btn-current">当前动作：<strong>右 ⌘（豆包语音）</strong></p>
+        </div>
+
+        <div class="section-label">动作类型</div>
+        <div id="typeGrid" class="type-grid">
+          <button class="type-btn" data-type="openApp" type="button">打开应用</button>
+          <button class="type-btn" data-type="keystroke" type="button">键盘按键</button>
+          <button class="type-btn" data-type="system" type="button">系统功能</button>
+          <button class="type-btn" data-type="none" type="button">不接管</button>
+        </div>
+
+        <div id="editorPane" class="editor-pane"></div>
+      </div>
+
+      <!-- Bottom Hardware Tuning Strip -->
+      <div class="hardware-panel">
+        <div class="speed-header">
+          <span class="speed-title">指针速度</span>
+          <span id="speedVal" class="speed-val">1.55x</span>
+        </div>
+        <div class="slider-wrap">
+          <div class="tick-track"></div>
+          <input id="speedSlider" class="precision-slider" type="range" min="0.40" max="1.95" step="0.05" value="1.55" />
+          <div class="tick-marks">
+            <span class="major"></span><span></span><span></span><span></span>
+            <span class="major"></span><span></span><span></span><span></span>
+            <span class="major"></span><span></span><span></span><span></span>
+            <span class="major"></span><span></span><span></span><span></span>
+            <span class="major"></span>
+          </div>
+        </div>
+        <div class="hw-toggles">
+          <div class="hw-left">
+            <label class="check-row">
+              <input id="chkInvertScroll" type="checkbox" />
+              <span>反转滚轮</span>
+            </label>
+            <label class="check-row">
+              <input id="chkLogin" type="checkbox" />
+              <span>开机自启</span>
+            </label>
+          </div>
+          <button id="btnLogiWeb" class="text-link" type="button">打开 LogiWeb 调更多硬件参数</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const BUTTON_META = [
+  { cid: 83,  label: '侧键后退' },
+  { cid: 86,  label: '侧键前进' },
+  { cid: 82,  label: '中键按下' },
+  { cid: 91,  label: '滚轮左倾' },
+  { cid: 93,  label: '滚轮右倾' },
+  { cid: 208, label: '拇指手势键' }
+];
+
+const KEY_PRESETS = [
+  { label: '右 Command', kbd: '右 ⌘',    keyCode: 54, modifiers: [],              display: '右 ⌘（豆包语音）' },
+  { label: '回车',       kbd: '⏎',       keyCode: 36, modifiers: [],              display: '回车 (Return)' },
+  { label: 'Tab',        kbd: '⇥',       keyCode: 48, modifiers: [],              display: 'Tab' },
+  { label: '空格',       kbd: 'Space',   keyCode: 49, modifiers: [],              display: '空格 (Space)' },
+  { label: '表情菜单',   kbd: '⌃⌘Space', keyCode: 49, modifiers: ['ctrl', 'cmd'], display: '表情菜单 (⌃⌘Space)' },
+  { label: '复制',       kbd: '⌘C',      keyCode: 8,  modifiers: ['cmd'],         display: '复制 (⌘C)' },
+  { label: '粘贴',       kbd: '⌘V',      keyCode: 9,  modifiers: ['cmd'],         display: '粘贴 (⌘V)' },
+  { label: '撤销',       kbd: '⌘Z',      keyCode: 6,  modifiers: ['cmd'],         display: '撤销 (⌘Z)' }
+];
+
+const SYSTEM_ACTIONS = [
+  { type: 'screenshotRegionClipboard', label: '区域截图到剪贴板' },
+  { type: 'screenshotFullClipboard',   label: '全屏截图到剪贴板' },
+  { type: 'lockScreen',                label: '立即锁屏' }
+];
+
+// Complete DOM KeyboardEvent.code -> macOS Virtual CGKeyCode map
+const CODE_TO_MAC_KEYCODE = {
+  KeyA: 0, KeyS: 1, KeyD: 2, KeyF: 3, KeyH: 4, KeyG: 5, KeyZ: 6, KeyX: 7,
+  KeyC: 8, KeyV: 9, KeyB: 11, KeyQ: 12, KeyW: 13, KeyE: 14, KeyR: 15,
+  KeyY: 16, KeyT: 17, Digit1: 18, Digit2: 19, Digit3: 20, Digit4: 21,
+  Digit6: 22, Digit5: 23, Equal: 24, Digit9: 25, Digit7: 26, Minus: 27,
+  Digit8: 28, Digit0: 29, BracketRight: 30, KeyO: 31, KeyU: 32,
+  BracketLeft: 33, KeyI: 34, KeyP: 35, Enter: 36, KeyL: 37, KeyJ: 38,
+  Quote: 39, KeyK: 40, Semicolon: 41, Backslash: 42, Comma: 43, Slash: 44,
+  KeyN: 45, KeyM: 46, Period: 47, Tab: 48, Space: 49, Backquote: 50,
+  Backspace: 51, Escape: 53,
+  F1: 122, F2: 120, F3: 99, F4: 118, F5: 96, F6: 97, F7: 98, F8: 100,
+  F9: 101, F10: 109, F11: 103, F12: 111,
+  Home: 115, PageUp: 116, Delete: 117, End: 119, PageDown: 121,
+  ArrowLeft: 123, ArrowRight: 124, ArrowDown: 125, ArrowUp: 126,
+  MetaRight: 54, MetaLeft: 55, ShiftLeft: 56, AltLeft: 58,
+  ControlLeft: 59, ShiftRight: 60, AltRight: 61, ControlRight: 62
+};
+
+const MODIFIER_CODES = new Set([
+  'MetaRight', 'MetaLeft', 'ShiftLeft', 'ShiftRight',
+  'AltLeft', 'AltRight', 'ControlLeft', 'ControlRight'
+]);
+
+const KEYCODE_NAMES = {
+  36: 'Return', 48: 'Tab', 49: 'Space', 51: 'Delete', 53: 'Esc',
+  54: '右 ⌘', 55: '左 ⌘', 56: '左 ⇧', 58: '左 ⌥', 59: '左 ⌃', 60: '右 ⇧', 61: '右 ⌥', 62: '右 ⌃',
+  123: '←', 124: '→', 125: '↓', 126: '↑',
+  0:'A',1:'S',2:'D',3:'F',4:'H',5:'G',6:'Z',7:'X',8:'C',9:'V',11:'B',
+  12:'Q',13:'W',14:'E',15:'R',16:'Y',17:'T',18:'1',19:'2',20:'3',21:'4',
+  22:'6',23:'5',24:'=',25:'9',26:'7',27:'-',28:'8',29:'0',30:']',31:'O',
+  32:'U',33:'[',34:'I',35:'P',37:'L',38:'J',39:"'",40:'K',41:';',42:'\\',
+  43:',',44:'/',45:'N',46:'M',47:'.',50:'`'
+};
+
+let appState = {
+  config: {
+    vendorId: 1133,
+    productIds: [45077],
+    pointerSpeed: 1.55,
+    invertScroll: false,
+    bindings: []
+  },
+  isConnected: false,
+  deviceName: 'M720 Triathlon',
+  batteryPercent: null,
+  hidGranted: true,
+  axGranted: true,
+  loginEnabled: false,
+  inspectMode: false
+};
+
+let selectedCID = 83;
+let isRecordingKey = false;
+let pendingModifierCode = null;
+let syncTimer = null;
+let onboardingOpen = false;
+let onboardingInitialized = false;
+let lastTestedButton = null;
+
+function postBridge(cmd, payload = {}) {
+  if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.m720) {
+    window.webkit.messageHandlers.m720.postMessage({ cmd, ...payload });
+  }
+}
+
+function getBinding(cid) {
+  return (appState.config.bindings || []).find(b => b.cid === cid) || null;
+}
+
+function uiCategoryOf(binding) {
+  if (!binding || !binding.action) return 'none';
+  const t = binding.action.type;
+  if (t === 'openApp') return 'openApp';
+  if (t === 'keystroke') return 'keystroke';
+  if (t === 'screenshotRegionClipboard' || t === 'screenshotFullClipboard' || t === 'lockScreen') return 'system';
+  return 'none';
+}
+
+function summarizeAction(action) {
+  if (!action) return '不接管（系统默认）';
+  if (action.display && action.display.trim()) return action.display;
+  switch (action.type) {
+    case 'openApp': {
+      const p = action.path || '';
+      const base = p.split('/').pop() || p;
+      return base.replace(/\.app$/i, '') || '打开应用';
+    }
+    case 'screenshotRegionClipboard': return '区域截图到剪贴板';
+    case 'screenshotFullClipboard': return '全屏截图到剪贴板';
+    case 'lockScreen': return '立即锁屏';
+    case 'keystroke': return formatShortcut(action.keyCode, action.modifiers || []);
+    default: return action.type;
+  }
+}
+
+function formatShortcut(keyCode, modifiers) {
+  const map = { ctrl: '⌃', opt: '⌥', shift: '⇧', cmd: '⌘' };
+  const order = ['ctrl', 'opt', 'shift', 'cmd'];
+  const modStr = order.filter(m => (modifiers || []).includes(m)).map(m => map[m]).join('');
+  const keyStr = KEYCODE_NAMES[keyCode] || ('#' + keyCode);
+  return modStr + keyStr;
+}
+
+function showSynced() {
+  const el = document.getElementById('syncHint');
+  el.classList.add('show');
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => el.classList.remove('show'), 1400);
+}
+
+function saveConfigNow() {
+  postBridge('saveConfig', { config: appState.config });
+  showSynced();
+}
+
+function setBindingAction(cid, action) {
+  const meta = BUTTON_META.find(m => m.cid === cid);
+  const label = meta ? meta.label : ('按键 ' + cid);
+  const list = (appState.config.bindings || []).filter(b => b.cid !== cid);
+  if (action) {
+    list.push({ cid, label, action });
+  }
+  appState.config.bindings = list;
+  renderAll();
+  saveConfigNow();
+}
+
+function renderTopbar() {
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusText');
+  if (appState.isConnected) {
+    dot.classList.add('online');
+    const bat = appState.batteryPercent != null ? ` · 电量 ${appState.batteryPercent}%` : '';
+    txt.textContent = `${appState.deviceName || 'M720 Triathlon'} · 已连接${bat}`;
+  } else {
+    dot.classList.remove('online');
+    txt.textContent = 'M720 未连接';
+  }
+
+  const permBar = document.getElementById('permBar');
+  const btnHID = document.getElementById('btnOpenHID');
+  const btnAX = document.getElementById('btnOpenAX');
+  const needHID = !appState.hidGranted;
+  const needAX = !appState.axGranted;
+  if (needHID || needAX) {
+    permBar.classList.add('show');
+    btnHID.style.display = needHID ? 'inline-block' : 'none';
+    btnAX.style.display = needAX ? 'inline-block' : 'none';
+    const missing = [needHID ? '输入监控' : null, needAX ? '设备控制和数据访问' : null].filter(Boolean).join('、');
+    document.getElementById('permText').textContent = `尚未开启「${missing}」权限，开启后全部按键即可生效`;
+  } else {
+    permBar.classList.remove('show');
+  }
+}
+
+function renderDiagram() {
+  for (const m of BUTTON_META) {
+    const binding = getBinding(m.cid);
+    const hs = document.getElementById('hs-' + m.cid);
+    const co = document.getElementById('co-' + m.cid);
+    const sub = document.getElementById('sub-' + m.cid);
+    const isSel = m.cid === selectedCID;
+    if (hs) {
+      hs.classList.toggle('selected', isSel);
+      hs.classList.toggle('unmapped', !binding);
+    }
+    if (co) {
+      co.classList.toggle('selected', isSel);
+    }
+    if (sub) {
+      const s = summarizeAction(binding ? binding.action : null);
+      sub.textContent = s.length > 18 ? s.slice(0, 17) + '…' : s;
+    }
+  }
+}
+
+function renderInspector() {
+  isRecordingKey = false;
+  const meta = BUTTON_META.find(m => m.cid === selectedCID) || BUTTON_META[0];
+  const binding = getBinding(meta.cid);
+  const cat = uiCategoryOf(binding);
+
+  document.getElementById('selTitle').textContent = meta.label;
+  document.getElementById('selCurrent').innerHTML =
+    `当前动作：<strong>${escapeHtml(summarizeAction(binding ? binding.action : null))}</strong>`;
+
+  document.querySelectorAll('#typeGrid .type-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.type === cat);
+  });
+
+  const pane = document.getElementById('editorPane');
+  if (cat === 'openApp') {
+    const path = binding?.action?.path || '';
+    const appName = path ? (path.split('/').pop() || '').replace(/\.app$/i, '') : '未选择应用';
+    pane.innerHTML = `
+      <div class="app-box">
+        <div class="app-info">
+          <div class="app-name">${escapeHtml(appName)}</div>
+          <div class="app-path">${escapeHtml(path || '点击右侧按钮从电脑选择 .app')}</div>
+        </div>
+        <button id="btnPickApp" class="btn-primary" type="button">选择应用…</button>
+      </div>
+    `;
+    document.getElementById('btnPickApp').onclick = () => {
+      postBridge('pickApp', { cid: meta.cid });
+    };
+  } else if (cat === 'keystroke') {
+    const curCode = binding?.action?.keyCode;
+    const curMods = binding?.action?.modifiers || [];
+    const curDisp = curCode != null ? formatShortcut(curCode, curMods) : '点击录制快捷键';
+    const presetHtml = KEY_PRESETS.map((p, idx) => {
+      const same = curCode === p.keyCode && sameMods(curMods, p.modifiers);
+      return `<button class="preset-btn ${same ? 'active' : ''}" data-pidx="${idx}" type="button">
+        <span>${escapeHtml(p.label)}</span>
+        <span class="preset-kbd">${escapeHtml(p.kbd)}</span>
+      </button>`;
+    }).join('');
+    pane.innerHTML = `
+      <div id="keyRecorder" class="recorder" tabindex="0">
+        <div id="recKey" class="recorder-key">${escapeHtml(curDisp)}</div>
+        <div id="recSub" class="recorder-sub">点击后按任意单键（含右 ⌘ 等单独修饰键）或组合键</div>
+      </div>
+      <div class="section-label">常用按键</div>
+      <div class="preset-grid">${presetHtml}</div>
+    `;
+    const rec = document.getElementById('keyRecorder');
+    rec.onclick = () => {
+      isRecordingKey = true;
+      pendingModifierCode = null;
+      rec.classList.add('recording');
+      document.getElementById('recKey').textContent = '请直接按下任意键…';
+      document.getElementById('recSub').textContent = '单键（含右 ⌘）松开即录；按住修饰键再按其他键则为组合键';
+      rec.focus();
+    };
+    pane.querySelectorAll('.preset-btn').forEach(b => {
+      b.onclick = () => {
+        const p = KEY_PRESETS[Number(b.dataset.pidx)];
+        setBindingAction(meta.cid, {
+          type: 'keystroke',
+          keyCode: p.keyCode,
+          modifiers: p.modifiers,
+          display: p.display
+        });
+      };
+    });
+  } else if (cat === 'system') {
+    const curType = binding?.action?.type || '';
+    pane.innerHTML = `<div class="sys-list">` + SYSTEM_ACTIONS.map(s => `
+      <button class="sys-row ${curType === s.type ? 'active' : ''}" data-stype="${s.type}" type="button">
+        <span>${escapeHtml(s.label)}</span>
+        <span class="sys-mark"></span>
+      </button>
+    `).join('') + `</div>`;
+    pane.querySelectorAll('.sys-row').forEach(r => {
+      r.onclick = () => {
+        const s = SYSTEM_ACTIONS.find(x => x.type === r.dataset.stype);
+        setBindingAction(meta.cid, { type: s.type, display: s.label });
+      };
+    });
+  } else {
+    pane.innerHTML = `
+      <div class="muted-note">
+        该按键当前不接管，保持 M720 鼠标与 macOS 的默认按键行为。点击上方任意动作类型即可重新自定义。
+      </div>
+    `;
+  }
+}
+
+function renderHardware() {
+  const spd = Number(appState.config.pointerSpeed || 1.55);
+  document.getElementById('speedSlider').value = spd.toFixed(2);
+  document.getElementById('speedVal').textContent = spd.toFixed(2) + 'x';
+  document.getElementById('chkInvertScroll').checked = !!appState.config.invertScroll;
+  document.getElementById('chkLogin').checked = !!appState.loginEnabled;
+  document.getElementById('chkInspect').checked = !!appState.inspectMode;
+}
+
+function renderAll() {
+  renderTopbar();
+  renderDiagram();
+  renderInspector();
+  renderHardware();
+  renderOnboarding();
+}
+
+function renderOnboarding() {
+  const ov = document.getElementById('onboardOverlay');
+  if (!ov) return;
+  ov.classList.toggle('show', onboardingOpen);
+
+  const connEl = document.getElementById('obConnState');
+  if (appState.isConnected) {
+    const bat = appState.batteryPercent != null ? ` · ${appState.batteryPercent}%` : '';
+    connEl.textContent = `已连接${bat}`;
+    connEl.className = 'ob-state done';
+  } else {
+    connEl.textContent = '未连接';
+    connEl.className = 'ob-state';
+  }
+
+  const permEl = document.getElementById('obPermState');
+  if (appState.hidGranted && appState.axGranted) {
+    permEl.textContent = '已全部开启';
+    permEl.className = 'ob-state done';
+  } else {
+    const parts = [];
+    if (!appState.hidGranted) parts.push('输入监控');
+    if (!appState.axGranted) parts.push('设备控制');
+    permEl.textContent = `缺：${parts.join(' / ')}`;
+    permEl.className = 'ob-state active';
+  }
+
+  const loginEl = document.getElementById('obLoginState');
+  const obChk = document.getElementById('obChkLogin');
+  if (obChk) obChk.checked = !!appState.loginEnabled;
+  if (appState.loginEnabled) {
+    loginEl.textContent = '已开启自启';
+    loginEl.className = 'ob-state done';
+  } else {
+    loginEl.textContent = '未开启';
+    loginEl.className = 'ob-state';
+  }
+
+  const testEl = document.getElementById('obTestState');
+  const testBox = document.getElementById('obTestBox');
+  if (lastTestedButton) {
+    testEl.textContent = '已跑通';
+    testEl.className = 'ob-state done';
+    testBox.textContent = `已检测到实体按键：${lastTestedButton}`;
+    testBox.classList.add('hit');
+  } else {
+    testEl.textContent = '待测试';
+    testEl.className = 'ob-state';
+    testBox.textContent = '等待你按下 M720 任意自定义按键…';
+    testBox.classList.remove('hit');
+  }
+}
+
+function sameMods(a, b) {
+  const sa = [...(a || [])].sort().join(',');
+  const sb = [...(b || [])].sort().join(',');
+  return sa === sb;
+}
+
+function escapeHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escapeAttr(s) { return escapeHtml(s); }
+
+// Bind SVG hotspots & callouts
+document.querySelectorAll('.hotspot, .callout').forEach(el => {
+  el.addEventListener('click', () => {
+    selectedCID = Number(el.dataset.cid);
+    renderDiagram();
+    renderInspector();
+  });
+});
+
+// Bind action type tabs
+document.querySelectorAll('#typeGrid .type-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const t = btn.dataset.type;
+    const cur = getBinding(selectedCID);
+    const curCat = uiCategoryOf(cur);
+    if (t === curCat) return;
+    if (t === 'none') {
+      setBindingAction(selectedCID, null);
+    } else if (t === 'openApp') {
+      setBindingAction(selectedCID, {
+        type: 'openApp',
+        path: '',
+        display: '打开应用'
+      });
+    } else if (t === 'keystroke') {
+      setBindingAction(selectedCID, {
+        type: 'keystroke',
+        keyCode: 36,
+        modifiers: [],
+        display: '回车 (Return)'
+      });
+    } else if (t === 'system') {
+      setBindingAction(selectedCID, {
+        type: 'screenshotRegionClipboard',
+        display: '区域截图到剪贴板'
+      });
+    }
+  });
+});
+
+// Keyboard shortcut recorder listener
+window.addEventListener('keydown', (e) => {
+  if (!isRecordingKey) return;
+  e.preventDefault();
+  e.stopPropagation();
+
+  // If user presses a modifier key, hold it as candidate single key until keyup (or combo if another key follows)
+  if (MODIFIER_CODES.has(e.code)) {
+    pendingModifierCode = e.code;
+    const kc = CODE_TO_MAC_KEYCODE[e.code];
+    const recKey = document.getElementById('recKey');
+    const recSub = document.getElementById('recSub');
+    if (recKey) recKey.textContent = KEYCODE_NAMES[kc] || e.code;
+    if (recSub) recSub.textContent = '松开即录为单键，或继续按其他键组成组合键';
+    return;
+  }
+
+  pendingModifierCode = null;
+  if (e.code === 'Escape' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+    isRecordingKey = false;
+    renderInspector();
+    return;
+  }
+
+  const macCode = CODE_TO_MAC_KEYCODE[e.code];
+  if (macCode == null) return;
+
+  const mods = [];
+  if (e.ctrlKey) mods.push('ctrl');
+  if (e.altKey) mods.push('opt');
+  if (e.shiftKey) mods.push('shift');
+  if (e.metaKey) mods.push('cmd');
+
+  isRecordingKey = false;
+  const disp = formatShortcut(macCode, mods);
+  setBindingAction(selectedCID, {
+    type: 'keystroke',
+    keyCode: macCode,
+    modifiers: mods,
+    display: disp
+  });
+}, true);
+
+window.addEventListener('keyup', (e) => {
+  if (!isRecordingKey || !pendingModifierCode) return;
+  if (e.code !== pendingModifierCode) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const macCode = CODE_TO_MAC_KEYCODE[pendingModifierCode];
+  pendingModifierCode = null;
+  isRecordingKey = false;
+  if (macCode == null) return;
+  const disp = KEYCODE_NAMES[macCode] || ('#' + macCode);
+  setBindingAction(selectedCID, {
+    type: 'keystroke',
+    keyCode: macCode,
+    modifiers: [],
+    display: disp
+  });
+}, true);
+
+// Hardware controls
+const speedSlider = document.getElementById('speedSlider');
+speedSlider.addEventListener('input', () => {
+  const v = Number(speedSlider.value);
+  document.getElementById('speedVal').textContent = v.toFixed(2) + 'x';
+  appState.config.pointerSpeed = v;
+});
+speedSlider.addEventListener('change', () => {
+  appState.config.pointerSpeed = Number(speedSlider.value);
+  saveConfigNow();
+});
+
+document.getElementById('chkInvertScroll').addEventListener('change', (e) => {
+  appState.config.invertScroll = e.target.checked;
+  saveConfigNow();
+});
+
+document.getElementById('chkLogin').addEventListener('change', (e) => {
+  appState.loginEnabled = e.target.checked;
+  postBridge('setLoginItem', { enabled: e.target.checked });
+  showSynced();
+});
+
+document.getElementById('chkInspect').addEventListener('change', (e) => {
+  appState.inspectMode = e.target.checked;
+  postBridge('setInspectMode', { enabled: e.target.checked });
+});
+
+document.getElementById('btnLogiWeb').addEventListener('click', () => {
+  postBridge('openExternal', { url: 'https://logiweb.pages.dev' });
+});
+document.getElementById('btnOpenHID').addEventListener('click', () => {
+  postBridge('openExternal', { url: 'x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_ListenEvent' });
+});
+document.getElementById('btnOpenAX').addEventListener('click', () => {
+  postBridge('openExternal', { url: 'x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility' });
+});
+document.getElementById('btnRelaunch').addEventListener('click', () => {
+  postBridge('relaunch');
+});
+document.getElementById('btnReapply').addEventListener('click', () => {
+  postBridge('reapply');
+  showSynced();
+});
+document.getElementById('btnReset').addEventListener('click', () => {
+  postBridge('resetDefaults');
+});
+document.getElementById('btnGuide').addEventListener('click', () => {
+  onboardingOpen = !onboardingOpen;
+  renderOnboarding();
+});
+document.getElementById('btnSkipOnboard').addEventListener('click', () => {
+  localStorage.setItem('m720_onboarding_done', '1');
+  onboardingOpen = false;
+  renderOnboarding();
+});
+document.getElementById('btnFinishOnboard').addEventListener('click', () => {
+  localStorage.setItem('m720_onboarding_done', '1');
+  onboardingOpen = false;
+  renderOnboarding();
+});
+document.getElementById('obBtnRetry').addEventListener('click', () => {
+  postBridge('reapply');
+});
+document.getElementById('obBtnHID').addEventListener('click', () => {
+  postBridge('openExternal', { url: 'x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_ListenEvent' });
+});
+document.getElementById('obBtnAX').addEventListener('click', () => {
+  postBridge('openExternal', { url: 'x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility' });
+});
+document.getElementById('obChkLogin').addEventListener('change', (e) => {
+  appState.loginEnabled = e.target.checked;
+  postBridge('setLoginItem', { enabled: e.target.checked });
+});
+
+// Callbacks from Swift
+window.m720ApplyState = function(next) {
+  appState = next;
+  if (!onboardingInitialized) {
+    onboardingInitialized = true;
+    const seen = localStorage.getItem('m720_onboarding_done') === '1';
+    if (!seen && (!appState.hidGranted || !appState.axGranted || !appState.isConnected)) {
+      onboardingOpen = true;
+    }
+  }
+  renderAll();
+};
+
+window.m720OnAppPicked = function(cid, path) {
+  if (!path) return;
+  const name = (path.split('/').pop() || '').replace(/\.app$/i, '');
+  setBindingAction(cid, { type: 'openApp', path, display: name || '应用' });
+};
+
+window.m720OnPhysicalPress = function(cid) {
+  const pulse = document.getElementById('pulse-' + cid);
+  if (pulse) {
+    pulse.classList.remove('animate');
+    void pulse.getBoundingClientRect();
+    pulse.classList.add('animate');
+  }
+  const meta = BUTTON_META.find(m => m.cid === cid);
+  if (meta) {
+    lastTestedButton = meta.label;
+    if (onboardingOpen) renderOnboarding();
+  }
+  if (appState.inspectMode && BUTTON_META.some(m => m.cid === cid)) {
+    selectedCID = cid;
+    renderDiagram();
+    renderInspector();
+  }
+};
+
+// Initial load
+renderAll();
+postBridge('getState');
+</script>
+</body>
+</html>
+        <!-- full callout room on right -->
